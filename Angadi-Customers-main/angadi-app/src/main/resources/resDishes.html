@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Angadi | Restaurant Dishes</title>
+  <link rel="icon" type="image/png" href="static/images/AngadiIcon.png">
+  <link rel="stylesheet" href="static/css/style.css" />
+
+  <style>
+    .veg { color: #0a7a3b; font-weight: bold; }
+    .nonveg { color: #b00020; font-weight: bold; }
+  </style>
+</head>
+
+<body>
+
+<!-- ================= HEADER ================= -->
+<header>
+	<img src="static/images/AngadiLogo.png" alt="Angadi" height="40" />
+
+  <nav>
+	<a href="index.html">Home</a>
+	<a href="foods.html">Back</a>
+	<a href="orders.html">Orders</a>
+	<a href="cart.html">Cart</a>
+	<a href="profile.html">Profile</a>
+	<a href="#" id="logoutBtn">Logout</a>
+  </nav>
+</header>
+
+<!-- ================= MAIN ================= -->
+<main class="container">
+
+  <h2>Choose, Your Favorite Dishes...</h2>
+  <div id="dishes" class="grid"></div>
+
+</main>
+
+<script src="static/js/app.js"></script>
+
+<script>
+	
+
+	async function checkLogin() {
+			    try {
+			      const res = await fetch("/api/auth/me");
+			      if (!res.ok) throw new Error();
+			    } catch {
+			      alert("Login Required");
+			      window.location.href = "login.html";
+			      return;
+			    }
+			  }
+			  
+		checkLogin();
+		
+		
+  const params = new URLSearchParams(window.location.search);
+  const resId = params.get('res_id');
+
+  if (!resId) {
+    alert('Restaurant not selected');
+    location.href = 'foods.html';
+  }
+
+  /* ================= LOAD RESTAURANT DISHES ================= */
+  async function loadDishes() {
+    const list = await apiFetch(`/api/restaurants/${resId}/dishes`);
+
+    const box = document.getElementById('dishes');
+    box.innerHTML = '';
+
+    if (!Array.isArray(list) || list.length === 0) {
+      box.innerHTML = '<p>No dishes available.</p>';
+      return;
+    }
+
+    list.forEach(d => {
+      const card = document.createElement('div');
+      card.className = 'card';
+
+      const catClass = d.category === 'VEG' ? 'veg' : 'nonveg';
+
+      card.innerHTML = `
+        <h3>${escapeHtml(d.dish_name)}</h3>
+        <p class="${catClass}">${d.category}</p>
+        <p><strong>₹ ${d.price}</strong></p>
+        <button onclick="addToCart(${d.dish_id})">
+          Add to Cart
+        </button>
+      `;
+
+      box.appendChild(card);
+    });
+  }
+
+  /* ================= ADD TO CART ================= */
+  async function addToCart(dishId) {
+    const res = await apiFetch('/api/cart/add-dish', 'POST', {
+      dish_id: dishId
+    });
+
+    if (res?.message) {
+      alert(res.message);
+    } else {
+      alert(res?.error || 'Failed to add dish');
+    }
+  }
+
+
+  loadDishes();
+</script>
+
+</body>
+</html>

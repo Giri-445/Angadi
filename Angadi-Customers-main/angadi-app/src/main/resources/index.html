@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Angadi | Home</title>
+  <link rel="icon" type="image/png" href="static/images/AngadiIcon.png">
+  <link rel="stylesheet" href="static/css/style.css" />
+</head>
+
+<body>
+
+<!-- ================= HEADER ================= -->
+<header>
+  <div style="display:flex; align-items:center;">
+    <img src="static/images/AngadiLogo.png" alt="Angadi" height="40" />
+    <h1 style="margin-left:10px;">Angadi</h1>
+  </div>
+
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="orders.html">Orders</a>
+    <a href="cart.html">Cart</a>
+    <a href="profile.html">Profile</a>
+    <a href="#" id="logoutBtn">Logout</a>
+  </nav>
+</header>
+
+<!-- ================= MAIN ================= -->
+<main class="container">
+
+  <!-- 🍔 FOOD & BEVERAGES (PRIMARY FEATURE) -->
+  <section style="margin-bottom:40px;">
+    <div class="card" style="
+      padding:200px;
+      background:linear-gradient(135deg,#ff6a00,#ff9a00);
+      color:white;
+      text-align:center;
+    ">
+      <h1 style="margin-bottom:10px;">🍔 Food & Beverages</h1>
+      <p style="font-size:16px;">
+        Order food from nearby restaurants around you
+      </p>
+
+      <button
+        style="margin-top:16px; background:#fff; color:#ff6a00;"
+        onclick="openFood()">
+        Explore Food Near You
+      </button>
+    </div>
+  </section>
+
+  <!-- 🛒 OLD SHOPPING CATEGORIES 
+  <section>
+    <h2>🛒 Shop by Category</h2>
+    <p>Groceries, fruits, snacks & more</p>
+
+    <div id="categories" class="grid">
+       categories load here 
+    </div>
+  </section> -->
+
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer style="text-align:center; padding:12px; color:#777;">
+  © 2025 Angadi — Food & Shopping Platform
+</footer>
+
+<!-- ================= SCRIPTS ================= -->
+
+<script src="static/js/app.js"></script>
+
+<script>
+	
+	  /* ================= AUTH CHECK ================= */
+	  async function checkLogin() {
+	    try {
+	      const res = await fetch("/api/auth/me");
+	      if (!res.ok) throw new Error();
+	    } catch {
+	      alert("Login Required");
+	      window.location.href = "login.html";
+	      return;
+	    }
+	  }
+
+	  /* ================= FOOD PAGE ================= */
+	  function openFood() {
+	    window.location.href = 'foods.html';
+	  }
+
+	  /* ================= LOGOUT ================= */
+	  document.getElementById('logoutBtn').addEventListener('click', async (e) => {
+	    e.preventDefault();
+	    await fetch('/api/auth/logout');
+	    window.location.href = 'login.html';
+	  });
+
+	  /* ================= INIT ================= */
+	  checkLogin();
+
+</script>
+
+
+
+</body>
+</html>

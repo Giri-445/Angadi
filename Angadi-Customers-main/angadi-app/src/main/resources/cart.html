@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Angadi | Cart</title>
+  <link rel="icon" type="image/png" href="static/images/AngadiIcon.png">
+  <link rel="stylesheet" href="static/css/style.css" />
+</head>
+
+<body>
+
+<!-- ================= HEADER ================= -->
+<header>
+  <img src="static/images/AngadiLogo.png" alt="Angadi" height="40" />
+  <h1>🛒 Your Cart</h1>
+  <nav>
+	<a href="index.html">Home</a>
+	<a href="orders.html">Orders</a>
+	<a href="cart.html">Cart</a>
+	<a href="profile.html">Profile</a>
+	<a href="#" id="logoutBtn">Logout</a>
+  </nav>
+</header>
+
+<!-- ================= MAIN ================= -->
+<main class="container">
+  <h2>Items in Your Cart</h2>
+  <div id="cartArea"></div>
+</main>
+
+<script src="static/js/app.js"></script>
+
+<script>
+	
+	async function checkLogin() {
+		    try {
+		      const res = await fetch("/api/auth/me");
+		      if (!res.ok) throw new Error();
+		    } catch {
+		      alert("Login Required");
+		      window.location.href = "login.html";
+		      return;
+		    }
+		  }
+		  
+	checkLogin();
+	
+  async function renderCart() {
+    const data = await apiFetch('/api/cart/view', 'GET');
+    const area = document.getElementById('cartArea');
+
+    if (data?.error) {
+      area.innerHTML = `<p class="msg error">${data.error}</p>`;
+      return;
+    }
+
+    const items = data.items || [];
+
+    if (items.length === 0) {
+      area.innerHTML = '<p>Your cart is empty.</p>';
+      return;
+    }
+
+    let html = `
+      <table class="cart">
+        <tr>
+          <th>Item</th>
+          <th>Type</th>
+          <th>Qty</th>
+          <th>Price</th>
+          <th>Total</th>
+        </tr>
+    `;
+
+    items.forEach(it => {
+      html += `
+        <tr>
+          <td>${escapeHtml(it.name)}</td>
+          <td>${it.is_dish ? 'Dish' : 'Product'}</td>
+          <td>${it.quantity}</td>
+          <td>₹ ${it.price}</td>
+          <td>₹ ${it.total}</td>
+        </tr>
+      `;
+    });
+
+    html += `
+      </table>
+
+      <div style="margin-top:16px;">
+        <p><b>Subtotal:</b> ₹ ${data.subtotal}</p>
+        <p><b>Points Available:</b> ${data.points}</p>
+        <p><b>Discount:</b> − ₹ ${data.discount}</p>
+        <h3><b>Payable Amount:</b> ₹ ${data.final_amount}</h3>
+
+        <button id="checkoutBtn" class="primary-btn" style="margin-top:12px;">
+          Place Order
+        </button>
+      </div>
+    `;
+
+    area.innerHTML = html;
+
+    document.getElementById('checkoutBtn').onclick = checkout;
+  }
+
+  /* ================= CHECKOUT ================= */
+  async function checkout() {
+    const lat = sessionStorage.getItem('lat');
+    const lng = sessionStorage.getItem('lng');
+
+    if (!lat || !lng) {
+      alert('Delivery location missing. Please select location again.');
+      window.location.href = 'foods.html';
+      return;
+    }
+
+    const res = await apiFetch('/api/cart/checkout', 'POST', {
+      delivery_lat: lat,
+      delivery_lng: lng
+    });
+
+    if (res?.message) {
+      alert(res.message);
+      window.location.href = 'orders.html';
+    } else {
+      alert(res?.error || 'Checkout failed');
+    }
+  }
+
+  /* ================= LOGOUT ================= */
+  document.getElementById('logoutBtn').onclick = async () => {
+    await apiFetch('/api/auth/logout', 'GET');
+    location.href = 'login.html';
+  };
+
+  renderCart();
+</script>
+
+</body>
+</html>

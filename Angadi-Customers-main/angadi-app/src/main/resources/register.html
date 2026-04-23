@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Angadi | Register</title>
+
+  <link rel="icon" type="image/png" href="static/images/AngadiIcon.png">
+  <link rel="stylesheet" href="static/css/style.css" />
+
+  <style>
+    .msg.success {
+      background: #e8f8f0;
+      color: #1e7e5a;
+      padding: 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .msg.error {
+      background: #fdecea;
+      color: #b00020;
+      padding: 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .field-msg {
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .ok { color: green; }
+    .bad { color: red; }
+    iframe { border-radius: 6px; margin-top: 8px; }
+  </style>
+</head>
+
+<body class="auth-body">
+
+<div class="auth-container">
+  <div class="auth-card">
+
+    <div id="logo"></div>
+
+    <h2>Create Account</h2>
+
+    <div id="msg" class="msg"></div>
+
+    <form id="registerForm">
+
+      <!-- NAME -->
+      <label>Name</label>
+      <input id="name" type="text" />
+      <div id="nameMsg" class="field-msg"></div>
+
+      <!-- MOBILE -->
+      <label>Mobile Number</label>
+      <input id="mobile" type="tel" maxlength="10" />
+      <div id="mobileMsg" class="field-msg"></div>
+
+      <!-- PASSWORD -->
+      <label>Password</label>
+      <input id="password" type="password" />
+
+      <label>Confirm Password</label>
+      <input id="confirmPassword" type="password" />
+      <div id="pwdStatus" class="field-msg"></div>
+
+      <!-- ADDRESS -->
+      <label>Address</label>
+      <textarea id="address" rows="3"></textarea>
+
+      <!-- LOCATION -->
+      <label>Your Location</label>
+      <button type="button" onclick="getLocation()" class="primary-btn">
+        📍 Detect My Location
+      </button>
+
+      <input type="hidden" id="lat">
+      <input type="hidden" id="lng">
+      <iframe id="map" width="100%" height="200" style="display:none;"></iframe>
+
+      <button type="submit" id="submitBtn" class="primary-btn" disabled>
+        Create Account
+      </button>
+
+    </form>
+
+    <div class="divider">OR</div>
+    <p class="register-text">
+      Already have an account?
+      <a href="login.html">Login</a>
+    </p>
+
+  </div>
+</div>
+
+<script src="static/js/app.js"></script>
+
+<script>
+  fetch('logo.html')
+    .then(res => res.text())
+    .then(html => document.getElementById('logo').innerHTML = html);
+
+  const nameInput = document.getElementById('name');
+  const mobileInput = document.getElementById('mobile');
+  const password = document.getElementById('password');
+  const confirmPassword = document.getElementById('confirmPassword');
+  const addressInput = document.getElementById('address');
+
+  const nameMsg = document.getElementById('nameMsg');
+  const mobileMsg = document.getElementById('mobileMsg');
+  const pwdStatus = document.getElementById('pwdStatus');
+  const submitBtn = document.getElementById('submitBtn');
+
+  function validateName() {
+    const val = nameInput.value.trim();
+    if (!/^[A-Za-z ]{2,}$/.test(val)) {
+      nameMsg.textContent = 'Name should contain only letters';
+      nameMsg.className = 'field-msg bad';
+      return false;
+    }
+    nameMsg.textContent = '✔ Valid name';
+    nameMsg.className = 'field-msg ok';
+    return true;
+  }
+
+  function validateMobile() {
+    const val = mobileInput.value.trim();
+    if (!/^\d{10}$/.test(val)) {
+      mobileMsg.textContent = 'Mobile must be exactly 10 digits';
+      mobileMsg.className = 'field-msg bad';
+      return false;
+    }
+    mobileMsg.textContent = '✔ Valid mobile number';
+    mobileMsg.className = 'field-msg ok';
+    return true;
+  }
+
+  function isStrongPassword(pwd) {
+    return (
+      pwd.length >= 8 &&
+      /[A-Z]/.test(pwd) &&
+      /[a-z]/.test(pwd) &&
+      /[0-9]/.test(pwd)
+    );
+  }
+
+  function validatePassword() {
+    if (!isStrongPassword(password.value)) {
+      pwdStatus.textContent =
+        'Password must have 8 chars, uppercase, lowercase & digit';
+      pwdStatus.className = 'field-msg bad';
+      return false;
+    }
+    if (password.value !== confirmPassword.value) {
+      pwdStatus.textContent = 'Passwords do not match';
+      pwdStatus.className = 'field-msg bad';
+      return false;
+    }
+    pwdStatus.textContent = '✔ Strong password & matched';
+    pwdStatus.className = 'field-msg ok';
+    return true;
+  }
+
+  function validateForm() {
+    const valid =
+      validateName() &&
+      validateMobile() &&
+      validatePassword() &&
+      addressInput.value.trim();
+
+    submitBtn.disabled = !valid;
+  }
+
+  nameInput.addEventListener('input', validateForm);
+  mobileInput.addEventListener('input', validateForm);
+  password.addEventListener('input', validateForm);
+  confirmPassword.addEventListener('input', validateForm);
+  addressInput.addEventListener('input', validateForm);
+
+  function getLocation() {
+    navigator.geolocation.getCurrentPosition(pos => {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+
+      document.getElementById('lat').value = lat;
+      document.getElementById('lng').value = lng;
+
+      const map = document.getElementById('map');
+      map.src =
+        `https://www.openstreetmap.org/export/embed.html?` +
+        `bbox=${lng-0.01},${lat-0.01},${lng+0.01},${lat+0.01}` +
+        `&layer=mapnik&marker=${lat},${lng}`;
+      map.style.display = 'block';
+
+      showMsg('📍 Location detected');
+    });
+  }
+
+  document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const res = await apiFetch('/api/auth/register', 'POST', {
+      name: nameInput.value.trim(),
+      mobileNo: Number(mobileInput.value),
+      password: password.value,
+      address: addressInput.value.trim(),
+      latitude: document.getElementById('lat').value,
+      longitude: document.getElementById('lng').value
+    });
+
+    if (res?.status === 'success') {
+      document.getElementById('msg').className = 'msg success';
+      showMsg('🎉 Registration successful! Redirecting...');
+      setTimeout(() => location.href = 'index.html', 3000);
+    } else {
+      showMsg(res?.error || 'Registration failed', true);
+    }
+  });
+</script>
+
+</body>
+</html>

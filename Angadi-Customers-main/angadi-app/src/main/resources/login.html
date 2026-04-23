@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Angadi | Login</title>
+
+  <link rel="icon" type="image/png" href="static/images/AngadiIcon.png">
+  <link rel="stylesheet" href="static/css/style.css" />
+
+  <style>
+    .field-msg {
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .field-msg.ok { color: green; }
+    .field-msg.bad { color: red; }
+  </style>
+</head>
+
+<body class="auth-body">
+
+  <div class="auth-container">
+    <div class="auth-card">
+
+      <!-- LOGO -->
+      <div id="logo"></div>
+
+      <h2>Login</h2>
+
+      <!-- MESSAGE -->
+      <div id="msg" class="msg"></div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm" novalidate>
+
+        <label>Mobile Number</label>
+        <input
+          id="mobile"
+          type="tel"
+          placeholder="Enter 10-digit mobile number"
+          maxlength="10"
+          inputmode="numeric"
+        />
+        <div id="mobileMsg" class="field-msg"></div>
+
+        <label>Password</label>
+        <input
+          id="password"
+          type="password"
+          placeholder="Enter password"
+        />
+
+        <button type="submit" id="loginBtn" class="primary-btn" disabled>
+          Login
+        </button>
+
+      </form>
+
+      <div class="divider">OR</div>
+
+      <p class="register-text">
+        New to Angadi?
+        <a href="register.html">Create an account</a>
+      </p>
+
+    </div>
+  </div>
+
+  <!-- APP HELPERS -->
+  <script src="static/js/app.js"></script>
+
+  <!-- LOAD LOGO -->
+  <script>
+    fetch('logo.html')
+      .then(res => res.text())
+      .then(html => {
+        document.getElementById('logo').innerHTML = html;
+      });
+  </script>
+
+  <!-- LIVE VALIDATION + LOGIN LOGIC -->
+  <script>
+    const mobileInput = document.getElementById('mobile');
+    const mobileMsg = document.getElementById('mobileMsg');
+    const passwordInput = document.getElementById('password');
+    const loginBtn = document.getElementById('loginBtn');
+
+    function validateMobileLive() {
+      // allow only digits
+      mobileInput.value = mobileInput.value.replace(/\D/g, '');
+
+      const val = mobileInput.value;
+
+      if (val.length === 0) {
+        mobileMsg.textContent = '';
+        loginBtn.disabled = true;
+        return;
+      }
+
+      if (val.length < 10) {
+        mobileMsg.textContent = 'Mobile number must be 10 digits';
+        mobileMsg.className = 'field-msg bad';
+        loginBtn.disabled = true;
+        return;
+      }
+
+      if (val.length === 10) {
+        mobileMsg.textContent = '✔ Valid mobile number';
+        mobileMsg.className = 'field-msg ok';
+        loginBtn.disabled = false;
+      }
+    }
+
+    mobileInput.addEventListener('input', validateMobileLive);
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const mobile = mobileInput.value.trim();
+      const password = passwordInput.value;
+
+      // Final safety check
+      if (!/^\d{10}$/.test(mobile)) {
+        showMsg('Mobile number must be exactly 10 digits', true);
+        return;
+      }
+
+      if (!password) {
+        showMsg('Password is required', true);
+        return;
+      }
+
+      const res = await apiFetch('/api/auth/login', 'POST', {
+        mobileNo: Number(mobile),
+        password
+      });
+
+      if (res && res.status === 'success') {
+        window.location.href = 'index.html';
+      } else {
+        showMsg(res?.error || res?.message || 'Invalid login', true);
+      }
+    });
+  </script>
+
+</body>
+</html>

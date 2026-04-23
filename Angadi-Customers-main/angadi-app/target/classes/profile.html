@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Angadi | My Profile</title>
+
+  <link rel="icon" type="image/png" href="static/images/AngadiIcon.png">
+  <link rel="stylesheet" href="static/css/style.css" />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+
+  <style>
+    .profile-box {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+      margin-bottom: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+    }
+
+    th {
+      width: 180px;
+      color: #555;
+      font-weight: 600;
+    }
+
+    #map {
+      height: 300px;
+      border-radius: 14px;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- ================= HEADER ================= -->
+<header>
+  <img src="static/images/AngadiLogo.png" alt="Angadi" height="40">
+  <nav>
+	<a href="index.html">Home</a>
+	<a href="orders.html">Orders</a>
+	<a href="cart.html">Cart</a>
+	<a href="profile.html">Profile</a>
+	<a href="#" id="logoutBtn">Logout</a>
+  </nav>
+</header>
+
+<main class="container">
+
+  <!-- ================= PROFILE DETAILS ================= -->
+  <div class="profile-box">
+    <h2>📋 Profile Details</h2>
+
+    <table id="profileTable">
+      <tr><th>User ID</th><td id="user_id"></td></tr>
+      <tr><th>Name</th><td id="cusname"></td></tr>
+      <tr><th>Mobile Number</th><td id="mobile_no"></td></tr>
+      <tr><th>Points</th><td id="points"></td></tr>
+      <tr><th>Address</th><td id="address"></td></tr>
+    </table>
+  </div>
+
+  <!-- ================= LOCATION ================= -->
+  <div class="profile-box">
+    <h2>📍 Primary Address Location</h2>
+    <p id="locationMsg" class="msg">Loading location...</p>
+    <div id="map"></div>
+  </div>
+
+</main>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="static/js/app.js"></script>
+
+<script>
+  let map, marker;
+
+  /* ================= SESSION CHECK ================= */
+  async function checkLogin() {
+    try {
+      const res = await fetch("/api/auth/me", { credentials: "include" });
+      if (!res.ok) throw new Error();
+    } catch {
+      alert("Login Required");
+      window.location.href = "login.html";
+    }
+  }
+  checkLogin();
+
+  /* ================= LOAD PROFILE ================= */
+  async function loadProfile() {
+    try {
+      const res = await fetch("/api/profile", { credentials: "include" });
+      const data = await res.json();
+
+      if (!res.ok) {
+        alert(data.error || "Failed to load profile");
+        return;
+      }
+
+      // Fill table
+      user_id.textContent = data.user_id;
+      cusname.textContent = data.name;
+      mobile_no.textContent = data.mobile_no;
+      points.textContent = data.points;
+      address.textContent = data.address || "-";
+
+      // Map
+      if (data.latitude && data.longitude) {
+        showMap(data.latitude, data.longitude);
+      } else {
+        document.getElementById("locationMsg").textContent =
+          "Location not available";
+      }
+
+    } catch (err) {
+      console.error(err);
+      alert("Server error");
+    }
+  }
+
+  /* ================= MAP ================= */
+  function showMap(lat, lng) {
+    document.getElementById("locationMsg").textContent =
+      "Primary address location shown below";
+
+    map = L.map("map").setView([lat, lng], 15);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "© OpenStreetMap"
+    }).addTo(map);
+
+    marker = L.marker([lat, lng])
+      .addTo(map)
+      .bindPopup("Primary Address")
+      .openPopup();
+  }
+
+  /* ================= LOGOUT ================= */
+  async function logout() {
+    await fetch("/api/auth/logout", { credentials: "include" });
+    window.location.href = "login.html";
+  }
+
+  loadProfile();
+</script>
+
+</body>
+</html>

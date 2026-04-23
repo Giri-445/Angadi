@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Angadi | Food Delivery</title>
+
+  <link rel="icon" type="image/png" href="static/images/AngadiIcon.png">
+  <link rel="stylesheet" href="static/css/style.css" />
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+  <style>
+    #map {
+      height: 320px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .secondary-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    #addressInput {
+      width: 100%;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div style="display:flex; align-items:center;">
+    <img src="static/images/AngadiLogo.png" height="40">
+    <h1 style="margin-left:10px;">Angadi - Foods</h1>
+  </div>
+
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="orders.html">Orders</a>
+    <a href="cart.html">Cart</a>
+    <a href="profile.html">Profile</a>
+    <a href="#" id="logoutBtn">Logout</a>
+  </nav>
+</header>
+
+<main class="container">
+
+  <!-- ================= LOCATION ================= -->
+  <section id="locationSection">
+    <h2>Select Delivery Location</h2>
+    <p class="msg">
+      Search or click on the map to select delivery location
+      <br><small>(Example: <b>T Nagar, Chennai</b>)</small>
+    </p>
+
+    <!-- SEARCH BOX -->
+    <div class="search-row">
+      <input
+        type="text"
+        id="addressInput"
+        placeholder="Search area, street, landmark..."
+      />
+      <button  onclick="searchAddress()">
+        Search
+      </button>
+    </div>
+
+    <!-- MAP -->
+    <div id="map"></div>
+
+    <button class="primary-btn" onclick="confirmLocation()">
+      Confirm Location
+    </button>
+  </section>
+
+  <!-- ================= RESTAURANTS ================= -->
+  <section id="restaurantSection" style="display:none; margin-top:30px;">
+    <div class="section-header">
+      <h2>🏬 Shop By Restaurants</h2>
+      <button onclick="changeLocation()">
+        📍 Change Delivery Location
+      </button>
+    </div>
+
+    <div id="restaurants" class="grid"></div>
+  </section>
+
+</main>
+
+<!-- ================= SCRIPTS ================= -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="static/js/app.js"></script>
+
+<script>
+
+  /* ================= LOGIN CHECK ================= */
+  async function checkLogin() {
+    try {
+      const res = await fetch("/api/auth/me");
+      if (!res.ok) throw new Error();
+    } catch {
+      alert("Login Required");
+      location.href = "login.html";
+    }
+  }
+  checkLogin();
+
+  let map, marker;
+  let selectedLat = null;
+  let selectedLng = null;
+
+  /* ================= MAP INIT ================= */
+  function initMap() {
+    map = L.map('map').setView([13.0418, 80.2341], 13);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    map.on('click', e => {
+      selectedLat = e.latlng.lat;
+      selectedLng = e.latlng.lng;
+
+      if (marker) marker.setLatLng(e.latlng);
+      else marker = L.marker(e.latlng).addTo(map);
+    });
+  }
+
+  /* ================= SEARCH ADDRESS ================= */
+  async function searchAddress() {
+    const query = document.getElementById('addressInput').value.trim();
+    if (!query) {
+      alert("Enter an address or location");
+      return;
+    }
+
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`;
+
+      const res = await fetch(url, {
+        headers: { 'Accept': 'application/json' }
+      });
+
+      const data = await res.json();
+
+      if (!data || data.length === 0) {
+        alert("Location not found");
+        return;
+      }
+
+      const lat = parseFloat(data[0].lat);
+      const lng = parseFloat(data[0].lon);
+
+      selectedLat = lat;
+      selectedLng = lng;
+
+      map.setView([lat, lng], 15);
+
+      if (marker) marker.setLatLng([lat, lng]);
+      else marker = L.marker([lat, lng]).addTo(map);
+
+    } catch (err) {
+      console.error(err);
+      alert("Failed to search location");
+    }
+  }
+
+  /* ================= CONFIRM LOCATION ================= */
+  function confirmLocation() {
+    if (!selectedLat || !selectedLng) {
+      alert("Please select delivery location");
+      return;
+    }
+
+    sessionStorage.setItem('lat', selectedLat);
+    sessionStorage.setItem('lng', selectedLng);
+
+    document.getElementById('locationSection').style.display = 'none';
+    document.getElementById('restaurantSection').style.display = 'block';
+
+    loadRestaurants();
+  }
+
+  /* ================= LOAD RESTAURANTS ================= */
+  async function loadRestaurants() {
+    const lat = sessionStorage.getItem('lat');
+    const lng = sessionStorage.getItem('lng');
+
+    const list = await apiFetch(`/api/restaurants/nearby?lat=${lat}&lng=${lng}`);
+
+    const box = document.getElementById('restaurants');
+    box.innerHTML = '';
+
+    if (!Array.isArray(list) || list.length === 0) {
+      box.innerHTML = '<p>No restaurants nearby.</p>';
+      return;
+    }
+
+    list.forEach(r => {
+      const card = document.createElement('div');
+      card.className = 'card';
+
+      card.innerHTML = `
+        <h3>${escapeHtml(r.restaurant_name)}</h3>
+        <p>${r.city} • ${r.distance_km} km</p>
+        <p>🕒 ${r.opening_time} - ${r.closing_time}</p>
+        <p><b>${r.status}</b> • ⏱ ${r.eta_minutes} mins</p>
+        <button onclick="openRestaurant(${r.res_id})">
+          Explore Dishes
+        </button>
+      `;
+
+      box.appendChild(card);
+    });
+  }
+
+  function openRestaurant(id) {
+    location.href = `resDishes.html?res_id=${id}`;
+  }
+
+  /* ================= CHANGE LOCATION ================= */
+  function changeLocation() {
+    sessionStorage.clear();
+    location.reload();
+  }
+
+  /* ================= LOGOUT ================= */
+  document.getElementById('logoutBtn').onclick = async () => {
+    await apiFetch('/api/auth/logout');
+    location.href = 'login.html';
+  };
+
+  initMap();
+
+</script>
+
+</body>
+</html>

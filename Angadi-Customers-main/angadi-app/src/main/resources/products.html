@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Angadi | Products</title>
+  <link rel="icon" type="image/png" href="static/images/AngadiIcon.png">
+  <link rel="stylesheet" href="static/css/style.css" />
+</head>
+
+<body>
+
+ 
+  <header>
+	<img src="static/images/AngadiLogo.png" alt="Angadi" height="40" />
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="cart.html">Cart</a>
+      <a href="orders.html">Orders</a>
+      <a href="#" id="logoutBtn">Logout</a>
+    </nav>
+  </header>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="container">
+
+    <h2 id="pageTitle">Products</h2>
+    <p id="infoMsg" class="msg"></p>
+
+    <div id="products" class="grid">
+      <!-- Products will be rendered here -->
+    </div>
+
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer style="text-align:center; padding:12px; color:#777;">
+    © 2025 Angadi — Everything in One Place
+  </footer>
+
+  <!-- ================= SCRIPTS ================= -->
+  <script src="static/js/app.js"></script>
+
+  <script>
+    (async function initProductsPage() {
+
+    
+      const profile = await apiFetch('/api/profile', 'GET');
+      if (profile?.error) {
+        window.location.href = 'login.html';
+        return;
+      }
+
+ 
+      const params = new URLSearchParams(window.location.search);
+      const cid = params.get('cid');
+
+      if (!cid) {
+        document.getElementById('infoMsg').textContent =
+          'No category selected.';
+        return;
+      }
+
+      
+      const products = await apiFetch(`/api/categories/${cid}/products`, 'GET');
+
+      const container = document.getElementById('products');
+      container.innerHTML = '';
+
+      if (!Array.isArray(products)) {
+        document.getElementById('infoMsg').textContent =
+          'Unable to load products. Please try again.';
+        return;
+      }
+
+      if (products.length === 0) {
+        document.getElementById('infoMsg').textContent =
+          'No products available in this category.';
+        return;
+      }
+
+      document.getElementById('infoMsg').textContent =
+        `Showing ${products.length} products`;
+
+      
+      products.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        card.innerHTML = `
+          <h4>${escapeHtml(p.product_name)}</h4>
+          <p><strong>Price:</strong> ₹ ${p.price}</p>
+          <p><strong>Stock:</strong> ${p.stock_quantity}</p>
+          <button onclick="addToCart(${p.product_id})">
+            Add to Cart
+          </button>
+        `;
+
+        container.appendChild(card);
+      });
+
+    })();
+
+    
+    async function addToCart(productId) {
+      const res = await apiFetch('/api/cart/add', 'POST', {
+        product_id: productId
+      });
+
+      alert(res?.message || res?.error || 'Added to cart');
+    }
+
+    
+    document.getElementById('logoutBtn').addEventListener('click', async (e) => {
+      e.preventDefault();
+      await apiFetch('/api/auth/logout', 'GET');
+      window.location.href = 'login.html';
+    });
+  </script>
+
+</body>
+</html>

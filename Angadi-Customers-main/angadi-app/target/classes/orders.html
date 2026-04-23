@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Angadi | My Orders</title>
+
+  <link rel="icon" type="image/png" href="static/images/AngadiIcon.png">
+  <link rel="stylesheet" href="static/css/style.css" />
+
+  <style>
+    .order-card {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 16px;
+      background: #fff;
+    }
+
+    .order-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 10px;
+    }
+
+    .order-header h3 {
+      margin: 0;
+    }
+
+    .order-header small {
+      color: #555;
+      display: block;
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .restaurant-name {
+      font-size: 15px;
+      font-weight: bold;
+      color: #2c3e50;
+    }
+
+    .status {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: bold;
+      white-space: nowrap;
+      height: fit-content;
+    }
+
+    .PLACED { background: #e3f2fd; color: #0d47a1; }
+    .PREPARING { background: #e8f5e9; color: #1b5e20; }
+    .OUT_FOR_DELIVERY { background: #ede7f6; color: #4527a0; }
+    .DELIVERED { background: #e0f2f1; color: #00695c; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      padding: 8px;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <img src="static/images/AngadiLogo.png" alt="Angadi" height="40" />
+  <h1>📦 My Orders</h1>
+  <nav>
+	<a href="index.html">Home</a>
+    <a href="orders.html">Orders</a>
+	<a href="cart.html">Cart</a>
+	<a href="profile.html">Profile</a>
+	<a href="#" id="logoutBtn">Logout</a>
+  </nav>
+</header>
+
+<main class="container">
+  <div id="ordersArea"></div>
+</main>
+
+<script src="static/js/app.js"></script>
+
+<script>
+  async function checkLogin() {
+    try {
+      const res = await fetch("/api/auth/me", { credentials: "include" });
+      if (!res.ok) throw new Error();
+    } catch {
+      alert("Login Required");
+      window.location.href = "login.html";
+    }
+  }
+
+  checkLogin();
+
+  async function loadOrders() {
+    const data = await apiFetch('/api/orders', 'GET');
+    const area = document.getElementById('ordersArea');
+
+    if (data?.error) {
+      area.innerHTML = `<p class="msg error">${data.error}</p>`;
+      return;
+    }
+
+    if (!Array.isArray(data) || data.length === 0) {
+      area.innerHTML = '<p>No orders found.</p>';
+      return;
+    }
+
+    area.innerHTML = '';
+
+    data.forEach(order => {
+
+      const agentInfo = order.agent_id
+        ? `📞 Delivery Agent: ${order.agent_phone}`
+        : '🚚 Agent not assigned yet';
+
+      let itemsHtml = `
+        <table>
+          <tr>
+            <th>Item</th>
+            <th>Type</th>
+            <th>Qty</th>
+            <th>Price</th>
+            <th>Total</th>
+          </tr>
+      `;
+
+      order.items.forEach(it => {
+        itemsHtml += `
+          <tr>
+            <td>${escapeHtml(it.name)}</td>
+            <td>${it.is_dish ? 'Dish' : 'Product'}</td>
+            <td>${it.quantity}</td>
+            <td>₹ ${it.price}</td>
+            <td>₹ ${it.price * it.quantity}</td>
+          </tr>
+        `;
+      });
+
+      itemsHtml += `</table>`;
+
+      area.innerHTML += `
+        <div class="order-card">
+          <div class="order-header">
+            <div>
+              <h3>Order #${order.order_id}</h3>
+              <small>
+                🍽️ <span class="restaurant-name">
+                  ${escapeHtml(order.restaurant_name)}
+                </span><br>
+                ${agentInfo}
+              </small>
+            </div>
+
+            <span class="status ${order.order_status}">
+              ${order.order_status.replaceAll('_', ' ')}
+            </span>
+          </div>
+
+          ${itemsHtml}
+
+          <div style="margin-top:10px;">
+            <p><b>Subtotal:</b> ₹ ${order.subtotal}</p>
+            <p><b>Discount:</b> − ₹ ${order.discount}</p>
+            <h3><b>Final Amount:</b> ₹ ${order.final_amount}</h3>
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  document.getElementById('logoutBtn').onclick = async () => {
+    await apiFetch('/api/auth/logout');
+    location.href = 'login.html';
+  };
+
+  loadOrders();
+</script>
+
+</body>
+</html>

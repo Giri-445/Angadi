@@ -1,0 +1,11 @@
+com\angadi\resource\OrderResource.class
+com\angadi\resource\FoodResource.class
+com\angadi\db\DB.class
+com\angadi\resource\resResource.class
+com\angadi\Main.class
+com\angadi\AppConfig.class
+com\angadi\resource\ProfileResource.class
+com\angadi\resource\CartResource.class
+com\angadi\resource\AuthResource.class
+com\angadi\resource\ProductResource.class
+com\angadi\resource\CategoryResource.class
